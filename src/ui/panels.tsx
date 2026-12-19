@@ -22,6 +22,7 @@ export function Panels() {
     market: ['Economy & Markets', 'trade'], politics: ['Government & Politics', 'temple'], diplomacy: ['Diplomacy', 'treaty'],
     tech: ['Technology', 'atom'], military: ['Military Command', 'fleet'], history: ['Galactic History', 'history'],
     ledger: ['Galactic Ledger', 'globe'], menu: ['Menu', 'cog'], credits: ['Credits & Licenses', 'book'],
+    projects: ['Wonders of the Veil', 'enlight'], victory: ['Campaign & Victory', 'crown'],
   };
   const [title, icon] = titles[panel];
   return (
@@ -38,6 +39,8 @@ export function Panels() {
           {panel === 'ledger' && <LedgerPanel game={game} />}
           {panel === 'menu' && <MenuPanel game={game} />}
           {panel === 'credits' && <CreditsPanel />}
+          {panel === 'projects' && <ProjectsPanel game={game} />}
+          {panel === 'victory' && <VictoryPanel game={game} />}
         </div>
       </div>
     </div>
@@ -240,13 +243,13 @@ function TechPanel({ game }: { game: GameState }) {
         {cats.map((cat) => (
           <div key={cat} className="tech-col">
             <div className="tech-cat">{cat}</div>
-            {TECHS.filter((t) => t.cat === cat).map((t) => {
+            {TECHS.filter((t) => t.cat === cat).sort((a, b) => (a.tier ?? 1) - (b.tier ?? 1)).map((t) => {
               const done = me.tech.done.includes(t.id);
               const can = avail.has(t.id);
               return (
                 <button key={t.id} className={`tech-card ${done ? 'done' : can ? 'avail' : 'locked'} ${me.tech.current === t.id ? 'cur' : ''}`} disabled={!can}
                   onClick={() => command({ type: 'research', techId: t.id })} title={t.req.length ? `Requires: ${t.req.map((r) => TECH_MAP[r].name).join(', ')}` : ''}>
-                  <div className="tech-name">{t.name}</div>
+                  <div className="tech-name"><span className="tier">{['', 'I', 'II', 'III', 'IV', 'V'][t.tier ?? 1]}</span>{t.name}</div>
                   <div className="tech-desc">{t.desc}</div>
                   <div className="tech-cost">{done ? '✓ Researched' : `${fmt(techCost(me, t.id))} pts`}</div>
                 </button>
@@ -414,5 +417,79 @@ function SettingsSection() {
       <div className="row"><span className="grow">Bloom & vignette</span><input type="checkbox" checked={settings.bloom} onChange={(e) => setSettings({ bloom: e.target.checked })} /></div>
       <div className="row"><span className="grow">Effects volume</span><input type="range" min={0} max={1} step={0.05} value={settings.volume} onChange={(e) => setSettings({ volume: +e.target.value })} /></div>
     </Section>
+  );
+}
+
+import { PROJECTS, ERAS } from '../sim/campaign';
+import { canStartProject, victoryProgress } from '../sim/endgame';
+import { VICTORY } from '../sim/campaign';
+
+function ProjectsPanel({ game }: { game: GameState }) {
+  const me = game.civs[game.playerCivId];
+  const { command } = useStore.getState();
+  return (
+    <div className="projects">
+      <p className="dim">Megaprojects take decades. Each drains its cost from the treasury month by month (construction stalls while you're broke) and grants a permanent, realm-wide bonus. Only one can be under way at a time. Rivals build them too — watch the Ascension Engine.</p>
+      <div className="proj-grid">
+        {PROJECTS.map((d) => {
+          const pr = me.projects.find((p) => p.id === d.id);
+          const err = canStartProject(game, me, d.id);
+          const rivals = game.civs.filter((c) => c.id !== me.id && c.alive && c.projects.some((p) => p.id === d.id && (p.active || p.done)));
+          return (
+            <div key={d.id} className={`proj ${pr?.done ? 'done' : pr?.active ? 'active' : ''} ${d.id === 'ascension' ? 'asc' : ''}`}>
+              <div className="proj-head"><Icon name={d.icon as IconName} size={26} color="#e8c36a" /><b>{d.name}</b></div>
+              <div className="dip-lore">{d.desc}</div>
+              <div className="row"><span className="grow">Effect</span><b>{d.effect}</b></div>
+              <div className="row"><span className="grow">Cost</span><b>{fmt(d.cost)} over {Math.round(d.months / 12)} years ({fmt(d.cost / d.months)}/month)</b></div>
+              <div className="row"><span className="grow">Requires</span><b className={me.tech.done.includes(d.tech) ? 'pos' : 'neg'}>{TECH_MAP[d.tech].name}</b></div>
+              {pr && <Bar value={pr.progress} max={1} color="#e8c36a" height={8} />}
+              {rivals.length > 0 && <div className="small neg">Also pursued by: {rivals.map((c) => `${c.name} (${Math.round((c.projects.find((p) => p.id === d.id)!.progress) * 100)}%)`).join(', ')}</div>}
+              <div className="actions">
+                {pr?.done ? <span className="tag gold">Completed</span>
+                  : pr?.active ? <button onClick={() => command({ type: 'project', id: d.id, start: false })}>Pause</button>
+                  : <button className="primary" disabled={!!err} title={err ?? ''} onClick={() => command({ type: 'project', id: d.id, start: true })}>{pr ? 'Resume' : 'Begin construction'}</button>}
+              </div>
+            </div>
+          );
+        })}
+      </div>
+    </div>
+  );
+}
+
+function VictoryPanel({ game }: { game: GameState }) {
+  const me = game.civs[game.playerCivId];
+  const v = victoryProgress(game, me);
+  const year = game.epochYear + Math.floor(game.tick / 12);
+  const ranking = game.civs.filter((c) => !c.crisis && c.alive).sort((a, b) => b.score - a.score);
+  return (
+    <div className="victoryp">
+      <div className="era-track">
+        {ERAS.map((e) => <div key={e.name} className={`era ${game.era === e.name ? 'cur' : ''}`}><b>{e.name}</b><span>{e.name === 'The Hollow Tide' ? '???' : `from ${e.year}`}</span></div>)}
+      </div>
+      <p className="dim">Year {year} of a campaign that ends in {game.endYear} GE ({game.endYear - year} years remain). {game.crisis ? (game.crisis.defeated ? 'The Hollow Tide has been broken.' : 'The Hollow Tide is upon the Veil.') : year > game.crisisYear - 40 ? 'Deep-space listening posts report anomalous signals beyond the rim…' : ''}</p>
+      <div className="grid2">
+        <Section title="Domination">
+          <div className="row"><span className="grow">Share of galactic population</span><b>{pct(v.popShare)} / {pct(VICTORY.dominationPop)}</b></div>
+          <Bar value={v.popShare} max={VICTORY.dominationPop} color="#e05a5a" height={8} />
+          <div className="row"><span className="grow">Share of star systems</span><b>{pct(v.sysShare)} / {pct(VICTORY.dominationSystems)}</b></div>
+          <Bar value={v.sysShare} max={VICTORY.dominationSystems} color="#e05a5a" height={8} />
+        </Section>
+        <Section title="Economic">
+          <div className="row"><span className="grow">Share of galactic GDP</span><b>{pct(v.gdpShare)} / {pct(VICTORY.economicShare)}</b></div>
+          <Bar value={v.gdpShare} max={VICTORY.economicShare} color="#e8c36a" height={8} />
+          <div className="row"><span className="grow">Sustained for</span><b>{Math.floor(v.econMonths / 12)} / {VICTORY.economicMonths / 12} years</b></div>
+          <Bar value={v.econMonths} max={VICTORY.economicMonths} color="#e8c36a" height={8} />
+        </Section>
+        <Section title="Scientific">
+          <div className="row"><span className="grow">Ascension Engine</span><b>{v.ascensionUnlocked ? pct(v.ascension) : 'Requires Ascension Theory'}</b></div>
+          <Bar value={v.ascension} max={1} color="#5ad0e8" height={8} />
+          <p className="dim small">Research through all five tiers of Computing, then build the Ascension Engine (Wonders).</p>
+        </Section>
+        <Section title={`Score — leader at ${game.endYear} wins`}>
+          {ranking.map((c, i) => <div key={c.id} className={`row ${c.isPlayer ? 'me' : ''}`}><span className="grow">{i + 1}. <Diamond color={c.color} /> {c.name}</span><b>{c.score}</b></div>)}
+        </Section>
+      </div>
+    </div>
   );
 }

@@ -3,7 +3,7 @@
 
 *In the 2850th year of the Galactic Era, seven powers share the hyperlanes of the Veil. Their markets are bound together. Their borders are not.*
 
-GALACTIC is an original science-fiction grand strategy game that runs in your browser. It takes its civilisation-building from *Civilization*, its interlocking economy and politics from *Victoria*, and its galactic scale from *Stellaris*. Govern an interstellar civilisation: develop its worlds, balance its markets, keep its interest groups loyal, and steer it through alliances, trade wars and shooting wars.
+GALACTIC is an original science-fiction grand strategy game that runs in your browser. A campaign spans **four centuries (2850–3250 GE)** and is built to be played over many sessions. It takes its civilisation-building from *Civilization*, its interlocking economy and politics from *Victoria*, and its galactic scale from *Stellaris*. Govern an interstellar civilisation: develop its worlds, balance its markets, keep its interest groups loyal, and steer it through alliances, trade wars and shooting wars.
 
 ![Title](docs/screenshots/title.jpg)
 
@@ -43,7 +43,11 @@ Requires Node 18+ and a WebGL2-capable browser. Everything runs locally: no acco
 - **Politics with consequences**: 5 government types, 8 interest groups, 6 law groups, elections and coalitions, political movements, revolutions, planetary unrest and independence movements that can break worlds away from your realm.
 - **Diplomacy and AI**: trade agreements, non-aggression pacts, alliances, rivalries, wars and peace. AI civilisations decide based on real borders, fleet strength, opinion and trade value, and play by the same rules you do.
 - **Warfare**: shipyards, navy capacity, three hull classes per civilisation, fleets moving along hyperlanes, supply lines, battles, sieges and conquest.
-- **Technology**: 25 techs across 10 fields.
+- **A long campaign**: five eras, from the Age of Contact to the late-game arrival of an extragalactic threat, the *Hollow Tide*. Four victory paths: **Domination** (half the galaxy's population and 40% of its systems), **Economic** (40% of galactic GDP sustained for 20 years), **Scientific** (build the Ascension Engine) and **Score** at 3250. You can keep playing after a victory.
+- **Technology**: about 135 technologies in 5 tiers across 10 fields, with costs rising steeply and cross-field prerequisites. Finishing the tree takes centuries.
+- **Wonders**: six decades-long megaprojects (Galactic Exchange, Genesis Arks, Citadel of Stars, Dyson Lattice, Gate Network, Ascension Engine), paid month by month. Rivals race you for them.
+- **Decisions**: narrative events such as strikes, plagues, precursor ruins, coups, separatist congresses, market panics and derelict dreadnoughts. Each offers real trade-offs, and the game pauses for your choice.
+- **Paced for the long game**: expansion costs scale with empire size, colonies take years to found and grow, AI powers keep the peace for the first decades, wars are limited and end in negotiated terms rather than total annihilation, and there are five speeds from contemplative to fast-forward.
 - **A living history**: every founding, war, battle, treaty, reform, election, discovery and secession is recorded, from the pre-game centuries onward, and can be browsed per planet, per civilisation or for the whole galaxy.
 - **Living planetary surfaces**: sculpted terrain per world type (dune seas, frozen ranges, volcanic badlands with lava, archipelagos, forests), an atmospheric sky with a full day/night cycle, sister worlds and moons hanging overhead, weather (snow, dust storms, embers, spores), and a city planned from the planet's actual economy. Street grids, skylines that grow with population, industrial and research districts, farmland, mines, wind and solar farms, defence turrets, traffic, air cars, and starships landing at the spaceport.
 - **Seamless navigation** from galaxy to star system to planet to surface, with cinematic camera flights.
@@ -58,8 +62,8 @@ Requires Node 18+ and a WebGL2-capable browser. Everything runs locally: no acco
 | Select | Click a star, planet or fleet |
 | Enter a system / planet | Double-click, or use the breadcrumb's **Enter ›** button |
 | Move the selected fleet | Right-click a star on the galaxy map |
-| Pause / speed | `Space` · `1`–`4` |
-| Screens | `E` economy · `P` politics · `D` diplomacy · `T` tech · `M` military · `H` history · `L` ledger · `Esc` menu |
+| Pause / speed | `Space` · `1`–`5` |
+| Screens | `E` economy · `P` politics · `D` diplomacy · `T` tech · `M` military · `H` history · `L` ledger · `W` wonders · `V` victory · `Esc` menu |
 | Back up a level | `Backspace` |
 
 **Tips:** choose a research project early (the top bar flashes *idle*). Keep food, water and energy satisfied in the Economy screen. Watch interest-group approval before passing laws. Build a few shipyards before your neighbours notice you're rich. If you'd rather focus on politics and diplomacy, tick **Delegate to AI governors** in the Economy screen.

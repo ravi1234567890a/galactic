@@ -5,7 +5,7 @@ import type { WorkerIn, WorkerOut } from '../sim/worker';
 import { sfx, setVolume } from './audio';
 
 export type View = 'galaxy' | 'system' | 'planet' | 'city';
-export type Panel = null | 'market' | 'politics' | 'diplomacy' | 'tech' | 'military' | 'history' | 'ledger' | 'menu' | 'credits';
+export type Panel = null | 'market' | 'politics' | 'diplomacy' | 'tech' | 'military' | 'history' | 'ledger' | 'menu' | 'credits' | 'projects' | 'victory';
 
 export interface Settings { quality: 'low' | 'medium' | 'high'; volume: number; bloom: boolean }
 const loadSettings = (): Settings => {

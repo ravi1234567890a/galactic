@@ -1,7 +1,7 @@
 import { useEffect } from 'react';
 import { Scene } from './render/Scene';
 import { useStore } from './game/store';
-import { Breadcrumb, Hotkeys, Outliner, SoundToggle, SurfaceHud, Toasts, TopBar, Warp } from './ui/hud';
+import { Breadcrumb, EventModal, Hotkeys, Outliner, SoundToggle, SurfaceHud, Toasts, TopBar, VictoryModal, Warp } from './ui/hud';
 import { ContextPanel } from './ui/context';
 import { Panels } from './ui/panels';
 import { Intro } from './ui/intro';
@@ -37,6 +37,8 @@ export default function App() {
           <Panels />
           <Hotkeys />
           <Autosave />
+          <EventModal />
+          <VictoryModal />
         </>
       )}
       {phase === 'playing' && !game && <div className="loading">Charting the Veil…</div>}

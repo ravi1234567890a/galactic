@@ -11,6 +11,7 @@ const LINES = [
   'In the 2850th year of the Galactic Era…',
   'seven powers share the hyperlanes of the Veil.',
   'Their markets are bound together. Their borders are not.',
+  'Four centuries of history are yet to be written.',
 ];
 
 function randomSeed() {

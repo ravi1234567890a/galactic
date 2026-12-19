@@ -47,6 +47,15 @@ Status key: ✅ done · 🟡 first pass (works, needs depth/polish) · ⬜ not s
 - 🟡 Galaxy labels can crowd at high zoom; tooltips are basic
 - ⬜ Music (see `ASSET_CREDITS.md` gaps), diff-based worker snapshots, mobile layout
 
+## Milestone 7 — Long campaign ✅
+- ✅ Four-century campaign with five eras and an end date
+- ✅ About 135 technologies across 5 tiers with scaling costs
+- ✅ Six megaprojects (wonders); AI civilisations build them too
+- ✅ Domination, Economic, Scientific and Score victories, plus defeat; continue after victory
+- ✅ Narrative decision events (14 types) with AI auto-resolution
+- ✅ Late-game crisis: the Hollow Tide, an extragalactic swarm that razes worlds in six escalating waves
+- ✅ Pacing: scaling expansion costs, slower growth and colonisation, an early peace period, limited wars, reserve decay, 5 game speeds
+
 ## Suggested next steps
 1. Peace negotiation screen (cede systems, reparations, release vassals).
 2. Fleet merge/split UI and a tactical battle replay using the ship models.

@@ -11,6 +11,8 @@ import { buildShip, createFleet, militaryTick, orderFleet } from './military';
 import { aiEconomy, aiMilitary, buildOutpost, colonyTick, constructionTick, queueBuilding, startColony, techTick } from './development';
 import type { HullClass } from './data';
 import { addEvent } from './history';
+import { eventsTick, resolveEvent } from './events';
+import { campaignTick, pauseProject, startProject } from './endgame';
 import { civPlanets, planetPop, pushStat } from './util';
 
 export type Command =
@@ -28,7 +30,10 @@ export type Command =
   | { type: 'ship'; cls: HullClass }
   | { type: 'moveFleet'; fleetId: number; starId: number }
   | { type: 'splitFleet'; fleetId: number }
-  | { type: 'autopilot'; on: boolean };
+  | { type: 'autopilot'; on: boolean }
+  | { type: 'eventChoice'; index: number }
+  | { type: 'project'; id: string; start: boolean }
+  | { type: 'ackVictory' };
 
 export interface CommandResult { ok: boolean; message: string }
 
@@ -71,6 +76,8 @@ export function tick(state: GameState) {
     if (!civ.isPlayer || civ.autopilot) aiMilitary(state, civ, rng);
   }
   militaryTick(state, rng);
+  eventsTick(state, rng);
+  campaignTick(state, rng);
   for (const civ of state.civs) {
     if (!civ.alive) continue;
     pushStat(civ.stats.pop, civPlanets(state, civ.id).reduce((a, p) => a + planetPop(p), 0));
@@ -146,6 +153,14 @@ export function applyCommand(state: GameState, cmd: Command): CommandResult {
       const hostile = s.ownerId !== null && me.relations[s.ownerId]?.war;
       return orderFleet(state, f, cmd.starId, hostile ? 'attack' : 'move') ? done(true, 'Fleet under way') : done(false, 'No route');
     }
+    case 'eventChoice':
+      return resolveEvent(state, cmd.index) ? done(true, 'Decision made') : done(false, 'No pending decision');
+    case 'project':
+      if (!cmd.start) { pauseProject(me, cmd.id); return done(true, 'Project paused'); }
+      return startProject(state, me, cmd.id) ? done(true, 'Megaproject under way') : done(false, 'Cannot start project');
+    case 'ackVictory':
+      if (state.victory) state.victory.seen = true;
+      return done(true, 'The story continues…');
     case 'autopilot':
       me.autopilot = cmd.on;
       return done(true, cmd.on ? 'Governors take charge of the economy and navy' : 'Direct control restored');

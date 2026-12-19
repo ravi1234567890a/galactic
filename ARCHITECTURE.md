@@ -30,6 +30,9 @@ src/
     military.ts     fleets, movement, supply, battles, sieges, conquest
     development.ts  construction, colonisation, outposts, technology, AI economic & military planning
     history.ts      persistent event log indexed by planet/civ/star
+    campaign.ts     extended tech tree, eras, megaproject and victory definitions
+    events.ts       narrative decision events
+    endgame.ts      eras, megaprojects, scoring, victory checks, the Hollow Tide crisis
     engine.ts       createGame, monthly tick order, player command handling
     worker.ts       Web Worker host: speed control, commands, snapshots
   game/           ← main-thread glue: zustand store, audio, saves
@@ -51,6 +54,8 @@ public/assets/    ← downloaded, processed third-party assets
 5. `diplomacyTick` — opinion drift, AI treaties/rivalries/wars/peace
 6. AI economic and military planning (`aiEconomy`, `aiMilitary`)
 7. `militaryTick` — movement, supply, battles, sieges, conquest
+8. `eventsTick` — decision events (the player's pause the worker until resolved)
+9. `campaignTick` — eras, megaprojects, crisis waves, victory checks
 
 **Determinism.** All randomness flows through `Rng`, whose state is stored in `GameState.rng`. The same seed and the same command sequence produce identical games (covered by tests). AI and player go through the same functions (`queueBuilding`, `startColony`, `declareWar`…), so the AI plays by the player's rules.
 

@@ -160,6 +160,10 @@ export interface Civ {
   stats: { pop: number[]; gdp: number[]; treasury: number[]; stability: number[]; strength: number[] };
   warExhaustion: number;
   colonies: { planetId: number; eta: number }[];
+  projects: { id: string; progress: number; active: boolean; done: boolean }[];
+  crisis?: boolean;
+  econMonths: number;
+  score: number;
   admin: { capacity: number; used: number };
   tradeVolume: number;
   founded: number; // year
@@ -174,6 +178,7 @@ export interface War {
   goal: string;
   score: number; // positive = attackers winning
   claims: number[]; // star ids
+  crisis?: boolean;
 }
 
 export type EventKind =
@@ -208,6 +213,12 @@ export interface GameState {
   nextId: number;
   galaxyRadius: number;
   notifications: { tick: number; text: string; kind: EventKind }[];
+  endYear: number;
+  era: string;
+  victory: { civId: number; type: string; tick: number; seen: boolean } | null;
+  pendingEvent: { id: string; planetId: number | null; civId: number; other: number | null; tick: number } | null;
+  crisis: { civId: number; spawned: number; waves: number; defeated: boolean } | null;
+  crisisYear: number;
 }
 
 export const emptyGoods = (v = 0): GoodMap =>

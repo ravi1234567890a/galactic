@@ -50,8 +50,9 @@ export function TopBar() {
       </div>
       <div className="tb-time">
         <div className="tb-date">{dateLabel(game)}</div>
+        <div className="tb-era" title={`Campaign ends ${game.endYear} GE`}>{game.era}</div>
         <div className="speeds">
-          {[0, 1, 2, 3, 4].map((s) => (
+          {[0, 1, 2, 3, 4, 5].map((s) => (
             <button key={s} className={speed === s ? 'on' : ''} onClick={() => { setSpeed(s); sfx('click'); }} title={s === 0 ? 'Pause (Space)' : `Speed ${s}`}>
               {s === 0 ? <Icon name="pause" size={14} /> : '▸'.repeat(s)}
             </button>
@@ -64,6 +65,8 @@ export function TopBar() {
         {btn('diplomacy', 'treaty', 'Diplomacy', 'D')}
         {btn('tech', 'atom', 'Technology', 'T')}
         {btn('military', 'fleet', 'Military', 'M')}
+        {btn('projects', 'enlight', 'Wonders', 'W')}
+        {btn('victory', 'crown', 'Victory', 'V')}
         {btn('history', 'history', 'History', 'H')}
         {btn('ledger', 'globe', 'Ledger', 'L')}
         {btn('menu', 'cog', 'Menu', 'Esc')}
@@ -157,11 +160,11 @@ export function Hotkeys() {
       if ((e.target as HTMLElement).tagName === 'INPUT') return;
       const s = useStore.getState();
       if (e.code === 'Space') { e.preventDefault(); setSpeed(s.speed === 0 ? 1 : 0); }
-      else if (e.key >= '1' && e.key <= '4') setSpeed(+e.key);
+      else if (e.key >= '1' && e.key <= '5') setSpeed(+e.key);
       else if (e.key === 'Escape') openPanel(s.panel ? s.panel : 'menu');
       else if (e.key === 'Backspace') back();
       else {
-        const m: Record<string, Parameters<typeof openPanel>[0]> = { e: 'market', p: 'politics', d: 'diplomacy', t: 'tech', m: 'military', h: 'history', l: 'ledger' };
+        const m: Record<string, Parameters<typeof openPanel>[0]> = { e: 'market', p: 'politics', d: 'diplomacy', t: 'tech', m: 'military', h: 'history', l: 'ledger', w: 'projects', v: 'victory' };
         if (m[e.key.toLowerCase()]) openPanel(m[e.key.toLowerCase()]);
       }
     };
@@ -209,6 +212,58 @@ export function SurfaceHud() {
       </div>
       <button className="primary" onClick={() => useStore.getState().go('planet')}>Manage world ›</button>
       <div className="sh-districts">{top.map(([b, n]) => <span key={b} className="tag sm" title={BLD[b].desc}><Icon name={BLD[b].icon as IconName} size={12} /> {BLD[b].name} ×{n}</span>)}</div>
+    </div>
+  );
+}
+
+// ---------------------------------------------------------------------------
+// Decision events and the victory screen
+import { EVENT_MAP, eventText } from '../sim/events';
+export function EventModal() {
+  const game = useStore((s) => s.game);
+  const command = useStore((s) => s.command);
+  const pe = game?.pendingEvent;
+  useEffect(() => { if (pe && game?.civs[pe.civId]?.isPlayer) sfx('open'); }, [pe?.tick, pe?.id]);
+  if (!game || !pe || !game.civs[pe.civId]?.isPlayer) return null;
+  const def = EVENT_MAP[pe.id];
+  return (
+    <div className="event-wrap">
+      <div className="event-card">
+        <div className="event-kicker">{dateLabel(game, pe.tick)} · Decision</div>
+        <div className="event-head"><Icon name={def.image as IconName} size={34} color="#e8c36a" /><h1>{def.title}</h1></div>
+        <p className="event-text">{eventText(game)}</p>
+        <div className="event-opts">
+          {def.options.map((o, i) => (
+            <button key={i} className="event-opt" onClick={() => command({ type: 'eventChoice', index: i })}>
+              <b>{o.label}</b><span>{o.effect}</span>
+            </button>
+          ))}
+        </div>
+        <div className="dim small">The game is paused until you decide.</div>
+      </div>
+    </div>
+  );
+}
+
+export function VictoryModal() {
+  const game = useStore((s) => s.game);
+  const v = game?.victory;
+  if (!game || !v || v.seen) return null;
+  const me = game.civs[game.playerCivId];
+  const won = v.civId === me.id && !v.type.startsWith('Defeat');
+  const ranking = game.civs.filter((c) => !c.crisis && c.alive).sort((a, b) => b.score - a.score);
+  return (
+    <div className="event-wrap">
+      <div className={`event-card victory ${won ? 'won' : 'lost'}`}>
+        <div className="event-kicker">{dateLabel(game, v.tick)}</div>
+        <h1 className="victory-title">{won ? 'Victory' : v.type.startsWith('Defeat') ? 'Defeat' : 'The Veil Has a Master'}</h1>
+        <p className="event-text"><b style={{ color: game.civs[v.civId].color }}>{game.civs[v.civId].name}</b> — {v.type}</p>
+        <div className="ranking">{ranking.slice(0, 7).map((c, i) => <div key={c.id} className="row"><span className="grow">{i + 1}. <Diamond color={c.color} /> {c.name}</span><b>{c.score}</b></div>)}</div>
+        <div className="actions">
+          {me.alive && <button className="primary" onClick={() => useStore.getState().command({ type: 'ackVictory' })}>Continue playing</button>}
+          <button onClick={() => { useStore.getState().setSpeed(0); useStore.getState().setPhase('intro'); }}>Exit to title</button>
+        </div>
+      </div>
     </div>
   );
 }

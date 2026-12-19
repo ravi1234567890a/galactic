@@ -264,7 +264,7 @@ export function newCiv(id: number, t: (typeof CIV_TEMPLATES)[number], capPlanet:
       history: Object.fromEntries(GOODS.map((g) => [g, []])) as unknown as Civ['market']['history'],
     },
     stats: { pop: [], gdp: [], treasury: [], stability: [], strength: [] }, warExhaustion: 0,
-    colonies: [], admin: { capacity: 0, used: 0 }, tradeVolume: 0, founded, lore: t.lore,
+    colonies: [], projects: [], econMonths: 0, score: 0, admin: { capacity: 0, used: 0 }, tradeVolume: 0, founded, lore: t.lore,
   };
 }
 
@@ -311,8 +311,9 @@ export function generateGalaxy(seedStr: string): GameState {
   const planets = genPlanets(rng, names, stars);
 
   const state: GameState = {
-    version: 1, seed: seedStr, tick: 0, epochYear: 2850, rng: 0, stars, planets, regions, nebulae,
+    version: 2, seed: seedStr, tick: 0, epochYear: 2850, rng: 0, stars, planets, regions, nebulae,
     civs: [], fleets: [], wars: [], events: [], playerCivId: 0, nextId: 1, galaxyRadius: GALAXY_RADIUS, notifications: [],
+    endYear: 3250, era: 'Age of Contact', victory: null, pendingEvent: null, crisis: null, crisisYear: 3140 + rng.int(0, 25),
   };
 
   // place civilisations far apart (farthest-point sampling among mid-disc stars)

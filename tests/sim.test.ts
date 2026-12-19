@@ -108,3 +108,49 @@ describe('simulation', () => {
     expect(s.events.length).toBeGreaterThan(50);
   });
 });
+
+describe('long campaign', () => {
+  test('tech tree is large, acyclic and fully reachable', async () => {
+    const { TECHS, TECH_MAP } = await import('../src/sim/data');
+    expect(TECHS.length).toBeGreaterThan(100);
+    for (const t of TECHS) for (const r of t.req) expect(TECH_MAP[r], `${t.id} needs ${r}`).toBeTruthy();
+    const done = new Set<string>();
+    let progress = true;
+    while (progress) { progress = false; for (const t of TECHS) if (!done.has(t.id) && t.req.every((r) => done.has(r))) { done.add(t.id); progress = true; } }
+    expect(done.size).toBe(TECHS.length);
+    const { PROJECTS } = await import('../src/sim/campaign');
+    for (const p of PROJECTS) expect(TECH_MAP[p.tech], p.tech).toBeTruthy();
+  });
+
+  test('a decade passes without the galaxy collapsing; events fire; AI stays at peace early', () => {
+    const s = createGame('PACE', 0);
+    s.civs[0].autopilot = true;
+    for (let i = 0; i < 120; i++) tick(s);
+    expect(s.wars.length).toBe(0);
+    for (const c of s.civs.slice(0, 7)) expect(c.alive).toBe(true);
+    expect(s.events.some((e) => e.kind === 'crisis')).toBe(true);
+  });
+
+  test('the Hollow Tide spawns, fights and can be weathered', () => {
+    const s = createGame('TIDE', 1);
+    s.civs[1].autopilot = true;
+    s.crisisYear = 2852;
+    for (let i = 0; i < 60; i++) tick(s);
+    expect(s.crisis).not.toBeNull();
+    expect(s.era).toBe('The Hollow Tide');
+    expect(s.civs[s.crisis!.civId].crisis).toBe(true);
+    for (let i = 0; i < 120; i++) tick(s);
+    expect(s.events.filter((e) => e.text.includes('Hollow Tide')).length).toBeGreaterThan(2);
+    for (const c of s.civs) for (const g of ['food', 'energy'] as const) expect(Number.isFinite(c.market.price[g])).toBe(true);
+  });
+
+  test('player decisions pause and resolve', () => {
+    const s = createGame('EVT', 0);
+    let guard = 0;
+    while (!s.pendingEvent && guard++ < 600) tick(s);
+    expect(s.pendingEvent).not.toBeNull();
+    const r = applyCommand(s, { type: 'eventChoice', index: 0 });
+    expect(r.ok).toBe(true);
+    expect(s.pendingEvent).toBeNull();
+  });
+});

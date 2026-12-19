@@ -1,6 +1,7 @@
 // Static game data: goods, strata, buildings, governments, interest groups, laws,
 // technologies and the original civilisations of the Veil Galaxy.
 import type { BuildingId, GoodId, GovId, IgId, LawGroup, PlanetType, StratumId } from './types';
+import { extendedTechs } from './campaign';
 
 export const GOOD_INFO: Record<GoodId, { name: string; base: number; icon: string; color: string }> = {
   food: { name: 'Food', base: 10, icon: 'food', color: '#9bd06a' },
@@ -102,7 +103,7 @@ export const JOB_SCALE = 1.6;
 for (const b of Object.values(BUILDINGS)) for (const k of Object.keys(b.jobs) as StratumId[]) b.jobs[k] = (b.jobs[k] ?? 0) * JOB_SCALE;
 // Construction costs scale with the size of planetary economies.
 export const COST_SCALE = 4;
-for (const b of Object.values(BUILDINGS)) b.cost *= COST_SCALE;
+for (const b of Object.values(BUILDINGS)) { b.cost *= COST_SCALE; b.time = Math.round(b.time * 1.6); }
 /** Share of a population that is of working age and seeking employment. */
 export const WORKFORCE = 0.5;
 
@@ -177,7 +178,7 @@ export const LAWS: Record<LawGroup, { name: string; options: LawOption[] }> = {
 };
 
 export interface TechDef {
-  id: string; name: string; cat: string; cost: number; req: string[]; desc: string;
+  id: string; name: string; cat: string; cost: number; req: string[]; desc: string; tier?: number;
   fx: {
     prod?: Partial<Record<BuildingId | 'all', number>>;
     unlock?: BuildingId[];
@@ -186,7 +187,7 @@ export interface TechDef {
   };
 }
 
-export const TECHS: TechDef[] = [
+const BASE_TECHS: TechDef[] = [
   { id: 'fusion2', name: 'Compact Fusion', cat: 'Energy', cost: 400, req: [], desc: '+20% Power Grid output.', fx: { prod: { power: 0.2 } } },
   { id: 'gengineering', name: 'Crop Gene-Lines', cat: 'Agriculture', cost: 380, req: [], desc: '+20% Agri-Dome output.', fx: { prod: { farm: 0.2 } } },
   { id: 'deepcore', name: 'Deep-Core Drilling', cat: 'Manufacturing', cost: 420, req: [], desc: '+20% mining output.', fx: { prod: { mine: 0.2 } } },
@@ -213,6 +214,8 @@ export const TECHS: TechDef[] = [
   { id: 'genmed', name: 'Genomic Longevity', cat: 'Medicine', cost: 1500, req: ['xenobio', 'quantumcomp'], desc: '+20% growth, +5 stability.', fx: { growth: 0.2 } },
   { id: 'galnet', name: 'Galactic Commerce Net', cat: 'Communications', cost: 1100, req: ['subspace', 'automation'], desc: '+30% trade capacity.', fx: { trade: 0.3 } },
 ];
+for (const t of BASE_TECHS) { t.tier = t.req.length ? 2 : 1; t.cost = Math.round(t.cost * 2.4); }
+export const TECHS: TechDef[] = [...BASE_TECHS, ...extendedTechs()];
 export const TECH_MAP = Object.fromEntries(TECHS.map((t) => [t.id, t]));
 
 export const HULL_CLASSES = {

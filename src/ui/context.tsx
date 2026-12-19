@@ -3,7 +3,7 @@ import { useStore } from '../game/store';
 import type { BuildingId, GameState, Planet, StratumId } from '../sim/types';
 import { STRATA, dateLabel } from '../sim/types';
 import { BUILDINGS, GOOD_INFO, HULL_CLASSES, PLANET_TYPES, STRATUM_INFO, WORKFORCE } from '../sim/data';
-import { canBuild, canColonize, canOutpost, COLONY_COST, OUTPOST_COST } from '../sim/development';
+import { canBuild, canColonize, canOutpost, colonyCost, outpostCost } from '../sim/development';
 import { capacityOf } from '../sim/economy';
 import { fleetPower } from '../sim/military';
 import { planetPop, techFx } from '../sim/util';
@@ -57,7 +57,7 @@ function StarPanel({ game, starId }: { game: GameState; starId: number }) {
       </Section>
       <div className="actions">
         <button className="primary" onClick={() => go('system', { starId })}>Enter system</button>
-        {s.ownerId === null && <button disabled={!!outpostErr} title={outpostErr ?? ''} onClick={() => command({ type: 'outpost', starId })}>Build outpost ({fmt(OUTPOST_COST)})</button>}
+        {s.ownerId === null && <button disabled={!!outpostErr} title={outpostErr ?? ''} onClick={() => command({ type: 'outpost', starId })}>Build outpost ({fmt(outpostCost(game, me))})</button>}
       </div>
       <HistoryList game={game} filter={(e) => e.stars.includes(starId)} />
     </div>
@@ -111,7 +111,7 @@ function PlanetPanel({ game, planet }: { game: GameState; planet: Planet }) {
           <div className="actions">
             <button className="primary" onClick={() => go('planet', { planetId: planet.id, starId: planet.starId })}>View planet</button>
             {owner && planet.type !== 'gas' && <button onClick={() => go('city', { planetId: planet.id, starId: planet.starId })}>Visit city</button>}
-            {!owner && !pending && <button disabled={!!colErr} title={colErr ?? ''} onClick={() => command({ type: 'colonize', planetId: planet.id })}>Colonise ({fmt(COLONY_COST)})</button>}
+            {!owner && !pending && <button disabled={!!colErr} title={colErr ?? ''} onClick={() => command({ type: 'colonize', planetId: planet.id })}>Colonise ({fmt(colonyCost(game, me))})</button>}
             {pending && <span className="tag">Colony ship arrives in {pending.eta - game.tick} months</span>}
           </div>
         </>

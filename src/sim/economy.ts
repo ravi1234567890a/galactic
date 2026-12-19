@@ -66,6 +66,7 @@ export function computeAccess(state: GameState) {
       let a = d === undefined ? 0.3 : clamp(1 - Math.max(0, d - 4) * 0.03, 0.75, 1);
       if (blockaded(p.starId)) a *= 0.35;
       a = clamp(a + Math.min(0.15, ports * 0.02), 0, 1);
+      if (civ.projects.some((pr) => pr.id === 'gates' && pr.done)) a = Math.max(a, 1);
       p.access = p.access * 0.5 + a * 0.5;
     }
   }
@@ -308,6 +309,9 @@ export function economyTick(state: GameState, _rng: Rng) {
     civ.budget.admin += bureaucracy;
     civ.expenses = a.stateCost + navyUpkeep + researchCost + welfare * 0.35 + bureaucracy;
     civ.treasury += civ.income - civ.expenses;
+    // hoarded reserves leak away to corruption and waste
+    const cap = Math.max(40000, civ.income * 36);
+    if (civ.treasury > cap) civ.treasury -= (civ.treasury - cap) * 0.03;
     civ.budget.construction = 0;
     pushStat(civ.stats.gdp, gdpTot);
     pushStat(civ.stats.treasury, civ.treasury);
@@ -345,9 +349,9 @@ export function populationTick(state: GameState, rng: Rng) {
       for (const s of STRATA) solAvg += p.pops[s].sol * p.pops[s].size;
       solAvg /= Math.max(0.001, pop);
       const crowd = pop / Math.max(0.1, cap);
-      let rate = 0.0022 * ((solAvg - 28) / 40) * Math.min(foodFill, waterFill) * growthMult * (1 - crowd);
+      let rate = 0.0011 * ((solAvg - 28) / 40) * Math.min(foodFill, waterFill) * growthMult * (1 - crowd);
       if (foodFill < 0.6) rate -= (0.6 - foodFill) * 0.01; // famine
-      rate = clamp(rate, -0.012, 0.004);
+      rate = clamp(rate, -0.008, 0.0022);
       for (const s of STRATA) p.pops[s].size = Math.max(0, p.pops[s].size * (1 + rate));
       // profession changes toward open jobs (education is slower for skilled strata)
       const open: Partial<Record<StratumId, number>> = {};

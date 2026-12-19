@@ -70,11 +70,14 @@ export function colonyCandidates(state: GameState, civ: Civ) {
   return out.sort((a, b) => b.score - a.score);
 }
 
-export const COLONY_COST = 5000;
+export const COLONY_BASE = 5000;
+export const colonyCost = (state: GameState, civ: Civ) => Math.round(COLONY_BASE * (1 + state.planets.filter((p) => p.ownerId === civ.id).length * 0.12));
+/** @deprecated use colonyCost */
+export const COLONY_COST = COLONY_BASE;
 
 export function canColonize(state: GameState, civ: Civ, p: Planet): string | null {
   if (p.ownerId !== null) return 'Already settled';
-  if (civ.treasury < COLONY_COST) return `Requires ${COLONY_COST} credits`;
+  if (civ.treasury < colonyCost(state, civ)) return `Requires ${colonyCost(state, civ)} credits`;
   if (civ.colonies.length >= 3) return 'Too many colony ships underway (3)';
   if (!colonyCandidates(state, civ).some((c) => c.p.id === p.id)) return 'Out of range or uninhabitable';
   return null;
@@ -82,9 +85,9 @@ export function canColonize(state: GameState, civ: Civ, p: Planet): string | nul
 
 export function startColony(state: GameState, civ: Civ, p: Planet): boolean {
   if (canColonize(state, civ, p)) return false;
-  civ.treasury -= COLONY_COST;
+  civ.treasury -= colonyCost(state, civ);
   const path = findPath(state, civ.capitalStarId, p.starId) ?? [];
-  civ.colonies.push({ planetId: p.id, eta: state.tick + 4 + Math.ceil(path.length * 0.8) });
+  civ.colonies.push({ planetId: p.id, eta: state.tick + 14 + Math.ceil(path.length * 2) });
   return true;
 }
 
@@ -101,7 +104,7 @@ export function colonyTick(state: GameState, rng: Rng) {
       }
       const cap = state.planets[civ.capitalPlanetId];
       p.ownerId = civ.id; p.culture = civ.id; p.founded = state.tick; p.pops = emptyPops();
-      const settlers = p.type === 'gas' ? 1 : 2.5;
+      const settlers = p.type === 'gas' ? 0.6 : 1.4;
       const mix: [keyof Planet['pops'], number][] = [['workers', 0.45], ['farmers', 0.2], ['engineers', 0.15], ['merchants', 0.06], ['officials', 0.05], ['military', 0.05], ['scientists', 0.03], ['elites', 0.01]];
       for (const [s, f] of mix) {
         const moved = Math.min(cap.pops[s].size * 0.02, settlers * f);
@@ -121,17 +124,20 @@ export function colonyTick(state: GameState, rng: Rng) {
 // ---------------------------------------------------------------------------
 // Frontier outposts: claim an adjacent unowned system, extending borders,
 // colonisation range and control of hyperlane chokepoints.
-export const OUTPOST_COST = 2500;
+export const OUTPOST_BASE = 2500;
+export const outpostCost = (state: GameState, civ: Civ) => Math.round(OUTPOST_BASE * (1 + state.stars.filter((s) => s.ownerId === civ.id).length * 0.09));
+/** @deprecated use outpostCost */
+export const OUTPOST_COST = OUTPOST_BASE;
 export function canOutpost(state: GameState, civ: Civ, starId: number): string | null {
   const s = state.stars[starId];
   if (s.ownerId !== null) return 'System already claimed';
   if (!s.lanes.some((l) => state.stars[l].ownerId === civ.id)) return 'Must border your territory';
-  if (civ.treasury < OUTPOST_COST) return `Requires ${OUTPOST_COST} credits`;
+  if (civ.treasury < outpostCost(state, civ)) return `Requires ${outpostCost(state, civ)} credits`;
   return null;
 }
 export function buildOutpost(state: GameState, civ: Civ, starId: number): boolean {
   if (canOutpost(state, civ, starId)) return false;
-  civ.treasury -= OUTPOST_COST;
+  civ.treasury -= outpostCost(state, civ);
   const s = state.stars[starId];
   s.ownerId = civ.id;
   addEvent(state, 'colonization', `The ${civ.name} raises a frontier outpost in the ${s.name} system${s.feature ? ` (${s.feature})` : ''}.`, { civs: [civ.id], stars: [starId] });
@@ -150,7 +156,7 @@ export function availableTechs(civ: Civ) {
   return TECHS.filter((t) => !civ.tech.done.includes(t.id) && t.req.every((r) => civ.tech.done.includes(r)));
 }
 export function techCost(civ: Civ, id: string) {
-  return TECH_MAP[id].cost * (1 + civ.tech.done.length * 0.04);
+  return TECH_MAP[id].cost * (1 + civ.tech.done.length * 0.012);
 }
 
 export function techTick(state: GameState, rng: Rng) {
@@ -231,7 +237,7 @@ export function aiEconomy(state: GameState, civ: Civ, rng: Rng) {
     if (site) queueBuilding(state, civ, site, civ.personality.trade > 0.6 ? 'tradehub' : 'consumer');
   }
   // 4) frontier outposts toward valuable systems
-  if (civ.treasury > OUTPOST_COST + reserve && civ.income > civ.expenses && rng.chance(0.2 + civ.personality.expansion * 0.4)) {
+  if (civ.treasury > outpostCost(state, civ) + reserve && civ.income > civ.expenses && rng.chance(0.06 + civ.personality.expansion * 0.14)) {
     const frontier = state.stars.filter((st) => st.ownerId === null && st.lanes.some((l) => state.stars[l].ownerId === civ.id));
     const t = frontier.sort((a, b) => systemValue(state, b.id) - systemValue(state, a.id))[0];
     if (t) buildOutpost(state, civ, t.id);
@@ -245,7 +251,7 @@ export function aiEconomy(state: GameState, civ: Civ, rng: Rng) {
     if (pick && queueBuilding(state, civ, p, pick)) invest -= BUILDINGS[pick].cost;
   }
   // 6) colonisation
-  if (civ.treasury > COLONY_COST + 4000 && rng.chance(0.2 + civ.personality.expansion * 0.35)) {
+  if (civ.treasury > colonyCost(state, civ) + 4000 && rng.chance(0.07 + civ.personality.expansion * 0.14)) {
     const cand = colonyCandidates(state, civ)[0];
     if (cand) startColony(state, civ, cand.p);
   }

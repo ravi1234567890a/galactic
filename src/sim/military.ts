@@ -5,13 +5,14 @@ import { clamp } from './rng';
 import type { Rng } from './rng';
 import type { Civ, Fleet, GameState } from './types';
 import { addEvent } from './history';
+import { razeSystem } from './endgame';
 import { fleetRawPower } from './economy';
 import { NameGen } from './names';
 import { findPath, pushStat, techFx } from './util';
 
 export function fleetPower(state: GameState, f: Fleet) {
   const civ = state.civs[f.civId];
-  return fleetRawPower(f) * (1 + techFx(civ).fleet) * (0.45 + 0.55 * f.supply);
+  return fleetRawPower(f) * (1 + techFx(civ).fleet) * (0.45 + 0.55 * f.supply) * (civ.crisis ? 1.35 : 1);
 }
 
 export function civStrength(state: GameState, civId: number) {
@@ -53,7 +54,7 @@ export function militaryTick(state: GameState, rng: Rng) {
     if (!civ?.alive) continue;
     const fx = techFx(civ);
     if (f.path.length) {
-      f.progress += 0.55 * (1 + fx.speed) * (state.stars[f.starId].nebulaId !== null ? 0.6 : 1);
+      f.progress += 0.45 * (1 + fx.speed) * (state.stars[f.starId].nebulaId !== null ? 0.6 : 1);
       while (f.progress >= 1 && f.path.length) {
         f.progress -= 1;
         f.starId = f.path.shift()!;
@@ -94,7 +95,7 @@ export function militaryTick(state: GameState, rng: Rng) {
       return x + (p.buildings.defense ?? 0) * 2 + Math.sqrt(p.pops.military.size * 4 + p.pops.workers.size * 0.2);
     }, 0) * (1 + techFx(owner).defense);
     if (!s.siege || s.siege.civId !== attacker) s.siege = { civId: attacker, progress: 0 };
-    s.siege.progress += clamp(power / (defense * 6 + 12), 0.03, 0.25);
+    s.siege.progress += clamp(power / (defense * 9 + 20), 0.015, 0.12);
     if (s.siege.progress >= 1) conquer(state, s.id, attacker);
   }
   for (const c of state.civs) if (c.alive) pushStat(c.stats.strength, civStrength(state, c.id));
@@ -128,6 +129,7 @@ export function conquer(state: GameState, starId: number, civId: number) {
   const s = state.stars[starId];
   const loser = s.ownerId!;
   const civ = state.civs[civId];
+  if (civ.crisis) { razeSystem(state, starId); checkCapital(state, loser, civ); return; }
   s.ownerId = civId; s.siege = null;
   const taken: number[] = [];
   for (const pid of s.planetIds) {
@@ -138,6 +140,11 @@ export function conquer(state: GameState, starId: number, civId: number) {
   if (war) war.score += (war.attackers.includes(civId) ? 1 : -1) * (6 + taken.length * 6);
   state.civs[loser].warExhaustion += 6 + taken.length * 4;
   addEvent(state, 'conquest', `The ${civ.name} seizes the ${s.name} system from the ${state.civs[loser].name}${taken.length ? `, annexing ${taken.map((id) => state.planets[id].name).join(', ')}` : ''}.`, { civs: [civId, loser], stars: [starId], planets: taken }, state.tick, true);
+  checkCapital(state, loser, civ);
+}
+
+function checkCapital(state: GameState, loser: number, civ: Civ) {
+  const civId = civ.id;
   // capital lost -> relocate or collapse
   const lc = state.civs[loser];
   if (state.planets[lc.capitalPlanetId].ownerId !== loser) {
@@ -151,7 +158,7 @@ export function conquer(state: GameState, starId: number, civId: number) {
       state.fleets = state.fleets.filter((f) => f.civId !== loser);
       for (const c of state.civs) { if (c.relations[loser]) c.relations[loser].war = false; }
       state.wars = state.wars.filter((w) => { w.attackers = w.attackers.filter((x) => x !== loser); w.defenders = w.defenders.filter((x) => x !== loser); return w.attackers.length && w.defenders.length; });
-      addEvent(state, 'crisis', `The ${lc.name} has fallen. Its last worlds pass to the ${civ.name}.`, { civs: [loser, civId] }, state.tick, true);
+      addEvent(state, 'crisis', `The ${lc.name} has fallen${civ.crisis ? ' to the Hollow Tide' : `. Its last worlds pass to the ${civ.name}`}.`, { civs: [loser, civId] }, state.tick, true);
     }
   }
 }

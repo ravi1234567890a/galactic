@@ -41,7 +41,7 @@ export function opinionTarget(state: GameState, a: Civ, b: Civ) {
 /** Would `to` accept a treaty proposed by `from`? Returns acceptance score (>0 accepts). */
 export function acceptance(state: GameState, from: Civ, to: Civ, kind: TreatyKind) {
   const r = to.relations[from.id];
-  if (r.war) return -100;
+  if (r.war || to.crisis || from.crisis) return -100;
   let s = r.opinion;
   if (kind === 'trade') s += 10 + to.personality.trade * 15 + (to.laws.trade === 'free' ? 10 : to.laws.trade === 'protectionist' ? -20 : 0);
   if (kind === 'nap') s += 5 + (civStrength(state, from.id) > civStrength(state, to.id) ? 10 : 0);
@@ -108,6 +108,7 @@ export function makePeace(state: GameState, war: War, reason = 'white peace') {
 }
 
 export function peaceAcceptable(state: GameState, war: War, askerId: number) {
+  if (war.crisis) return false;
   const asker = war.attackers.includes(askerId) ? 'att' : 'def';
   const s = war.score;
   const other = asker === 'att' ? war.defenders : war.attackers;
@@ -121,27 +122,36 @@ export function diplomacyTick(state: GameState, rng: Rng) {
   for (const a of state.civs) {
     if (!a.alive) continue;
     for (const b of state.civs) {
-      if (b.id === a.id || !b.alive) continue;
+      if (b.id === a.id || !b.alive || !a.relations[b.id]) continue;
       const r = a.relations[b.id];
       r.opinion = clamp(r.opinion + (opinionTarget(state, a, b) - r.opinion) * 0.04, -100, 100);
     }
-    a.warExhaustion = clamp(a.warExhaustion + (state.wars.some((w) => w.attackers.includes(a.id) || w.defenders.includes(a.id)) ? 0.4 : -0.8), 0, 100);
+    a.warExhaustion = clamp(a.warExhaustion + (state.wars.some((w) => !w.crisis && (w.attackers.includes(a.id) || w.defenders.includes(a.id))) ? 0.55 : -0.6), 0, 100);
   }
   // wars: automatic peace when exhausted or decisive
   for (const w of [...state.wars]) {
     const attEx = Math.max(...w.attackers.map((i) => state.civs[i].warExhaustion));
     const defEx = Math.max(...w.defenders.map((i) => state.civs[i].warExhaustion));
     const playerInvolved = [...w.attackers, ...w.defenders].includes(state.playerCivId);
-    if (!playerInvolved && (attEx > 70 || defEx > 70 || Math.abs(w.score) > 80 || state.tick - w.start > 120)) {
+    if (w.crisis) continue;
+    if (playerInvolved) {
+      // the AI dictates terms once it has won decisively, or both sides tire
+      const aiSideScore = w.attackers.includes(state.playerCivId) ? -w.score : w.score;
+      if ((aiSideScore > 55 && state.tick - w.start > 30) || state.tick - w.start > 150 || (attEx > 85 && defEx > 85)) {
+        makePeace(state, w, aiSideScore > 55 ? 'terms dictated by the victors' : 'mutual exhaustion');
+      }
+      continue;
+    }
+    if (attEx > 60 || defEx > 60 || Math.abs(w.score) > 45 || state.tick - w.start > 96) {
       makePeace(state, w, Math.abs(w.score) > 30 ? `${w.score > 0 ? state.civs[w.attackers[0]].name : state.civs[w.defenders[0]].name} victorious` : 'exhaustion');
     }
   }
   // AI decisions, staggered across months
   for (const a of state.civs) {
-    if (!a.alive || a.isPlayer || (state.tick + a.id) % 6 !== 0) continue;
+    if (!a.alive || a.isPlayer || a.crisis || (state.tick + a.id) % 6 !== 0) continue;
     const myStr = civStrength(state, a.id);
     for (const b of state.civs) {
-      if (!b.alive || b.id === a.id) continue;
+      if (!b.alive || b.id === a.id || b.crisis) continue;
       const r = a.relations[b.id];
       const neighbours = bordering(state, a.id, b.id) || bordering(state, b.id, a.id);
       if (!r.trade && !r.war && r.opinion > -15 && a.personality.trade > 0.3 && rng.chance(0.35)) {
@@ -152,12 +162,12 @@ export function diplomacyTick(state: GameState, rng: Rng) {
       if (!r.nap && !r.war && neighbours && r.opinion > 10 && rng.chance(0.15) && !b.isPlayer && acceptance(state, a, b, 'nap') > 0) signTreaty(state, a, b, 'nap');
       if (!r.rival && neighbours && r.opinion < -35 && rng.chance(0.25)) declareRival(state, a, b);
       // war: aggressive, stronger, hostile neighbour, no truce, not already overstretched
-      if (!r.war && !r.nap && neighbours && state.tick >= r.truceUntil && state.tick > (b.isPlayer ? 48 : 18) && a.warExhaustion < 20 && a.stability > 30) {
+      if (!r.war && !r.nap && neighbours && state.tick >= r.truceUntil && state.tick > (b.isPlayer ? 300 : 180) && a.warExhaustion < 20 && a.stability > 30) {
         const theirStr = civStrength(state, b.id) + state.civs.filter((c) => c.alive && c.relations[b.id]?.alliance).reduce((x, c) => x + civStrength(state, c.id) * 0.7, 0);
         const ratio = myStr / Math.max(5, theirStr);
         const wars = state.wars.filter((w) => w.attackers.includes(a.id) || w.defenders.includes(a.id)).length;
         const want = a.personality.aggression * ratio * (r.rival ? 1.4 : 1) * (r.opinion < -30 ? 1.3 : 0.8);
-        if (wars === 0 && ratio > 1.2 && want > 0.95 && rng.chance(0.3)) {
+        if (wars === 0 && ratio > 1.3 && want > 1.05 && rng.chance(0.12)) {
           declareWar(state, a, b, r.rival ? 'Humiliate Rival' : 'Border Dispute');
         }
       }
@@ -165,7 +175,7 @@ export function diplomacyTick(state: GameState, rng: Rng) {
     // seek peace when losing badly
     for (const w of state.wars) {
       const side = w.attackers.includes(a.id) ? 1 : w.defenders.includes(a.id) ? -1 : 0;
-      if (!side) continue;
+      if (!side || w.crisis) continue;
       const losing = side * w.score < -25 || a.warExhaustion > 55;
       const others = side === 1 ? w.defenders : w.attackers;
       if (losing && rng.chance(0.3)) {

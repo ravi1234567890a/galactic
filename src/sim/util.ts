@@ -16,6 +16,13 @@ export function techFx(civ: Civ) {
     fx.trade += t.fx.trade ?? 0; fx.admin += t.fx.admin ?? 0; fx.defense += t.fx.defense ?? 0;
     for (const u of t.fx.unlock ?? []) fx.unlock.add(u);
   }
+  // completed megaprojects
+  const done = (id: string) => civ.projects?.some((p) => p.id === id && p.done);
+  if (done('exchange')) fx.trade += 0.5;
+  if (done('ark')) { fx.hab += 0.25; fx.growth += 0.2; }
+  if (done('citadel')) { fx.fleet += 0.4; fx.defense += 1; }
+  if (done('dyson')) { fx.prod.power = (fx.prod.power ?? 0) + 0.6; fx.prod.all = (fx.prod.all ?? 0) + 0.15; }
+  if (done('gates')) fx.speed += 1.5;
   return fx;
 }
 
