@@ -1,7 +1,7 @@
 import { useEffect } from 'react';
 import { Scene } from './render/Scene';
 import { useStore } from './game/store';
-import { Breadcrumb, Hotkeys, Outliner, SoundToggle, Toasts, TopBar, Warp } from './ui/hud';
+import { Breadcrumb, Hotkeys, Outliner, SoundToggle, SurfaceHud, Toasts, TopBar, Warp } from './ui/hud';
 import { ContextPanel } from './ui/context';
 import { Panels } from './ui/panels';
 import { Intro } from './ui/intro';
@@ -22,6 +22,7 @@ function Autosave() {
 export default function App() {
   const phase = useStore((s) => s.phase);
   const game = useStore((s) => s.game);
+  const view = useStore((s) => s.view);
   return (
     <div className="app">
       <Scene />
@@ -31,7 +32,8 @@ export default function App() {
           <TopBar />
           <Breadcrumb />
           <Outliner />
-          <ContextPanel />
+          {view !== 'city' && <ContextPanel />}
+          {view === 'city' && <SurfaceHud />}
           <Panels />
           <Hotkeys />
           <Autosave />

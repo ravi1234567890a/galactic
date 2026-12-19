@@ -175,3 +175,40 @@ export function SoundToggle() {
   const [on, setOn] = useState(soundOn());
   return <button className="sound-toggle" onClick={() => { setSound(!on); setOn(!on); }} title="Sound">{on ? '🔊' : '🔈'}</button>;
 }
+
+// ---------------------------------------------------------------------------
+// Surface (city) view controls: time of day, cinematic camera, labels
+import { surfaceClock } from '../render/surface/SurfaceView';
+import { BUILDINGS as BLD, PLANET_TYPES as PT } from '../sim/data';
+export function SurfaceHud() {
+  const game = useStore((s) => s.game);
+  const planetId = useStore((s) => s.planetId);
+  const [, setTick] = useState(0);
+  const [labels, setLabels] = useState(surfaceClock.labels);
+  useEffect(() => { const id = setInterval(() => setTick((t) => t + 1), 250); return () => clearInterval(id); }, []);
+  useEffect(() => { document.body.classList.toggle('hide-labels', !labels); surfaceClock.labels = labels; }, [labels]);
+  if (!game || planetId === null) return null;
+  const p = game.planets[planetId];
+  const hours = Math.floor(surfaceClock.t * 24), mins = Math.floor((surfaceClock.t * 24 * 60) % 60);
+  const top = (Object.entries(p.buildings) as [keyof typeof BLD, number][]).sort((a, b) => b[1] - a[1]).slice(0, 5);
+  return (
+    <div className="surface-hud">
+      <div className="sh-title">
+        <div className="sh-name">{p.name}</div>
+        <div className="dim">{PT[p.type].name} · {fmtPop(planetPop(p))} · living standard {Math.round(planetSol(p))}</div>
+      </div>
+      <div className="sh-time">
+        <button onClick={() => { surfaceClock.auto = !surfaceClock.auto; setTick((t) => t + 1); }} title="Pause / resume the day cycle">{surfaceClock.auto ? <Icon name="pause" size={14} /> : <Icon name="play" size={14} />}</button>
+        <Icon name="sun" size={16} color="#f5d35a" />
+        <input type="range" min={0} max={1} step={0.001} value={surfaceClock.t} onChange={(e) => { surfaceClock.t = +e.target.value; setTick((t) => t + 1); }} />
+        <span className="sh-clock">{String(hours).padStart(2, '0')}:{String(mins).padStart(2, '0')}</span>
+      </div>
+      <div className="sh-toggles">
+        <label><input type="checkbox" checked={surfaceClock.cinematic} onChange={(e) => { surfaceClock.cinematic = e.target.checked; setTick((t) => t + 1); }} /> Cinematic camera</label>
+        <label><input type="checkbox" checked={labels} onChange={(e) => setLabels(e.target.checked)} /> District labels</label>
+      </div>
+      <button className="primary" onClick={() => useStore.getState().go('planet')}>Manage world ›</button>
+      <div className="sh-districts">{top.map(([b, n]) => <span key={b} className="tag sm" title={BLD[b].desc}><Icon name={BLD[b].icon as IconName} size={12} /> {BLD[b].name} ×{n}</span>)}</div>
+    </div>
+  );
+}

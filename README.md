@@ -10,8 +10,12 @@ GALACTIC is an original science-fiction grand strategy game that runs in your br
 | Galaxy | Star system |
 |---|---|
 | ![Galaxy](docs/screenshots/galaxy.jpg) | ![System](docs/screenshots/system.jpg) |
-| **Planet** | **City** |
+| **Planet** | **Surface — forest world** |
 | ![Planet](docs/screenshots/planet.jpg) | ![City](docs/screenshots/city.jpg) |
+| **Surface — desert world** | **Surface — ocean world at night** |
+| ![Desert](docs/screenshots/surface_desert.jpg) | ![Ocean night](docs/screenshots/surface_ocean_night.jpg) |
+| **Surface — frozen world** | **Surface — volcanic world** |
+| ![Frozen](docs/screenshots/surface_frozen.jpg) | ![Volcanic](docs/screenshots/surface_volcanic.jpg) |
 | **Economy** | **Politics** |
 | ![Economy](docs/screenshots/economy.jpg) | ![Politics](docs/screenshots/politics.jpg) |
 
@@ -41,7 +45,9 @@ Requires Node 18+ and a WebGL2-capable browser. Everything runs locally: no acco
 - **Warfare**: shipyards, navy capacity, three hull classes per civilisation, fleets moving along hyperlanes, supply lines, battles, sieges and conquest.
 - **Technology**: 25 techs across 10 fields.
 - **A living history**: every founding, war, battle, treaty, reform, election, discovery and secession is recorded, from the pre-game centuries onward, and can be browsed per planet, per civilisation or for the whole galaxy.
-- **Seamless navigation** from galaxy to star system to planet to city, with cinematic camera flights. Cities are laid out from each planet's actual buildings and population.
+- **Living planetary surfaces**: sculpted terrain per world type (dune seas, frozen ranges, volcanic badlands with lava, archipelagos, forests), an atmospheric sky with a full day/night cycle, sister worlds and moons hanging overhead, weather (snow, dust storms, embers, spores), and a city planned from the planet's actual economy. Street grids, skylines that grow with population, industrial and research districts, farmland, mines, wind and solar farms, defence turrets, traffic, air cars, and starships landing at the spaceport.
+- **Seamless navigation** from galaxy to star system to planet to surface, with cinematic camera flights.
+- **Settings**: graphics quality (low/medium/high), bloom, and volume.
 - **Saves**: manual saves in IndexedDB, a yearly autosave, and Continue from the title screen.
 
 ## Controls

@@ -2,10 +2,15 @@ import { create } from 'zustand';
 import type { GameState } from '../sim/types';
 import type { Command } from '../sim/engine';
 import type { WorkerIn, WorkerOut } from '../sim/worker';
-import { sfx } from './audio';
+import { sfx, setVolume } from './audio';
 
 export type View = 'galaxy' | 'system' | 'planet' | 'city';
 export type Panel = null | 'market' | 'politics' | 'diplomacy' | 'tech' | 'military' | 'history' | 'ledger' | 'menu' | 'credits';
+
+export interface Settings { quality: 'low' | 'medium' | 'high'; volume: number; bloom: boolean }
+const loadSettings = (): Settings => {
+  try { return { quality: 'medium', volume: 0.8, bloom: true, ...JSON.parse(localStorage.getItem('galactic-settings') ?? '{}') }; } catch { return { quality: 'medium', volume: 0.8, bloom: true }; }
+};
 
 interface Toast { id: number; text: string; kind: string }
 
@@ -23,6 +28,8 @@ interface Store {
   transition: number; // increments to trigger the warp overlay
   toasts: Toast[];
   seenNotes: number;
+  settings: Settings;
+  setSettings: (p: Partial<Settings>) => void;
   setPhase: (p: Store['phase']) => void;
   newGame: (seed: string, civ: number) => void;
   loadGame: (s: GameState) => void;
@@ -81,6 +88,8 @@ export const useStore = create<Store>((set, get) => ({
   transition: 0,
   toasts: [],
   seenNotes: 0,
+  settings: loadSettings(),
+  setSettings: (p) => { const settings = { ...get().settings, ...p }; try { localStorage.setItem('galactic-settings', JSON.stringify(settings)); } catch { /* ignore */ } setVolume(settings.volume); set({ settings }); },
   setPhase: (phase) => set({ phase }),
   newGame: (seed, civ) => {
     const w = getWorker(set, get);

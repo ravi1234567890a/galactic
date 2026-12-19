@@ -15,7 +15,7 @@ ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 WORK="${1:-$ROOT/.asset-src}"
 OUT="$ROOT/public/assets"
 GT="npx --prefix $ROOT gltf-transform"
-mkdir -p "$WORK" "$OUT"/{ships,colony,city,kenney,textures/planets,textures/sky,textures/fx,audio/ui,audio/sfx}
+mkdir -p "$WORK" "$OUT"/{ships,colony,city,kenney,nature,textures/ground,textures/planets,textures/sky,textures/fx,audio/ui,audio/sfx}
 cd "$WORK"
 
 clone() { # clone <url> <dir> [sparse paths...]
@@ -66,6 +66,18 @@ for m in hangar_largeA hangar_largeB hangar_roundA hangar_roundGlass hangar_smal
   cp "$KDAE/$m.dae" "$OUT/kenney/$m.dae"
 done
 
+echo "== 3b. Kenney — Nature Kit 2.1 (CC0) [Collada; same mirror]"
+git -C jam-ready sparse-checkout add kenney-nature-kit
+NDAE="jam-ready/kenney-nature-kit/3D/nature/Models/DAE format"
+for m in tree_default tree_oak tree_detailed tree_tall tree_fat tree_default_dark tree_oak_dark tree_detailed_fall tree_pineTallA_detailed \
+         tree_pineTallB_detailed tree_pineRoundA tree_pineRoundC tree_pineDefaultA tree_palmTall tree_palmDetailedTall tree_palmBend tree_cone \
+         tree_cone_dark tree_plateau tree_blocks tree_thin plant_bush plant_bushLarge plant_bushDetailed grass grass_large grass_leafsLarge \
+         flower_purpleA flower_redA flower_yellowA rock_largeA rock_largeB rock_largeC rock_largeD rock_largeE rock_tallA rock_tallB rock_tallC \
+         rock_tallE stone_tallA stone_tallB stone_largeA stone_largeC cactus_short cactus_tall crops_wheatStageB crops_cornStageD crops_leafsStageB \
+         crops_bambooStageB crops_dirtDoubleRow mushroom_redTall mushroom_tanTall mushroom_redGroup log_large stump_old statue_obelisk statue_column; do
+  cp "$NDAE/$m.dae" "$OUT/nature/$m.dae"
+done
+
 echo "== 4. Kenney — Particle Pack (CC0) [mirror: devloglogan/MultiplayerFPSTutorial]"
 clone https://github.com/devloglogan/MultiplayerFPSTutorial.git kenney-particles addons/kenney_particle_pack
 for p in smoke_01 smoke_04 smoke_07 smoke_08 smoke_10 flare_01 light_01 light_02 light_03 star_06 star_07 \
@@ -74,7 +86,9 @@ for p in smoke_01 smoke_04 smoke_07 smoke_08 smoke_10 flare_01 light_01 light_02
 done
 
 echo "== 5. Kenney — Sci-Fi Sounds & UI Audio (CC0) [mirror: shoemoney/commander-in-chief]"
-clone https://github.com/shoemoney/commander-in-chief.git kenney-audio assets/cc0_extra/sfx_scifi assets/cc0_extra/sfx_ui
+clone https://github.com/shoemoney/commander-in-chief.git kenney-audio assets/cc0_extra/sfx_scifi assets/cc0_extra/sfx_ui assets/cc0_extra/ground
+mkdir -p "$OUT/textures/ground" "$OUT/nature"
+cp kenney-audio/assets/cc0_extra/ground/*.png "$OUT/textures/ground/"   # ambientCG ground set (CC0)
 cp kenney-audio/assets/cc0_extra/sfx_ui/*.ogg "$OUT/audio/ui/"
 cp kenney-audio/assets/cc0_extra/sfx_scifi/*.ogg "$OUT/audio/sfx/"
 

@@ -9,6 +9,8 @@ const MAP = {
 export type Sfx = keyof typeof MAP;
 const cache = new Map<string, HTMLAudioElement>();
 let enabled = true;
+let master = 0.8;
+export function setVolume(v: number) { master = v; }
 export function setSound(on: boolean) { enabled = on; }
 export function soundOn() { return enabled; }
 export function sfx(name: Sfx) {
@@ -17,6 +19,6 @@ export function sfx(name: Sfx) {
   let a = cache.get(file);
   if (!a) { a = new Audio(BASE + file); cache.set(file, a); }
   const inst = a.cloneNode(true) as HTMLAudioElement;
-  inst.volume = vol;
+  inst.volume = Math.min(1, vol * master);
   inst.play().catch(() => {});
 }

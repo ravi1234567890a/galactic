@@ -27,9 +27,10 @@ Status key: ✅ done · 🟡 first pass (works, needs depth/polish) · ⬜ not s
 - ⬜ Galactic council / federations, espionage
 
 ## Milestone 4 — City development, infrastructure, technology 🟡
-- ✅ City view built from real building data and population (KayKit and Kenney models)
+- ✅ Surface view rebuilt: terrain per world type, sky and day/night, weather, water, street-grid cities zoned from building data, skylines scaled to population, outskirts (farms, mines, power, defences), traffic, air cars, landing starships
+- ✅ GPU instancing for every repeated model (thousands of trees, buildings and props per scene)
 - ✅ 25-technology tree across 10 fields, with unlocks and multipliers
-- 🟡 City layouts are procedural rings; buildings don't yet animate construction
+- 🟡 Buildings don't yet animate construction; clicking a district doesn't yet open its building
 - ⬜ Per-district upgrade tiers with distinct models; infrastructure networks between planets
 
 ## Milestone 5 — Military, fleets, warfare 🟡

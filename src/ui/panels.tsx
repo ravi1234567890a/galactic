@@ -374,6 +374,7 @@ function MenuPanel({ game }: { game: GameState }) {
         ))}
         {!saves.length && <p className="dim">No saves yet. The game also autosaves every year.</p>}
       </Section>
+      <SettingsSection />
       <div className="actions">
         <button onClick={() => openPanel('credits')}>Credits & asset licenses</button>
         <button className="danger" onClick={() => { setSpeed(0); openPanel(null); setPhase('intro'); }}>Exit to title</button>
@@ -399,5 +400,19 @@ export function CreditsPanel() {
         <li><b>Engine</b> — three.js, React Three Fiber, drei, postprocessing (MIT)</li>
       </ul>
     </div>
+  );
+}
+
+function SettingsSection() {
+  const settings = useStore((s) => s.settings);
+  const setSettings = useStore((s) => s.setSettings);
+  return (
+    <Section title="Settings">
+      <div className="row"><span className="grow">Graphics quality</span>
+        {(['low', 'medium', 'high'] as const).map((q) => <button key={q} className={settings.quality === q ? 'primary' : ''} onClick={() => setSettings({ quality: q })}>{q}</button>)}
+      </div>
+      <div className="row"><span className="grow">Bloom & vignette</span><input type="checkbox" checked={settings.bloom} onChange={(e) => setSettings({ bloom: e.target.checked })} /></div>
+      <div className="row"><span className="grow">Effects volume</span><input type="range" min={0} max={1} step={0.05} value={settings.volume} onChange={(e) => setSettings({ volume: +e.target.value })} /></div>
+    </Section>
   );
 }
